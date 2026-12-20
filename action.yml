@@ -1,0 +1,96 @@
+name: 'SharkQA Auto Tests'
+description: 'Check a pull request against its preview deployment, using checks written and maintained by SharkQA'
+branding:
+  icon: 'check-circle'
+  color: 'blue'
+
+# Sends the pull request's title, body, linked issue text and diff, with the preview's
+# address. All of that is treated as data, here and on the server. It reaches the shell
+# only through jq reading the event file and through files, never through ${{ }}, so a
+# crafted title cannot run anything.
+#
+# Runs on the `pull_request` event. Do not use `pull_request_target` with a token that
+# can write unless you understand what that gives a pull request from a fork.
+
+inputs:
+  api_url:
+    description: 'Base URL of SharkQA, for example https://app.sharkqa.com'
+    required: true
+  api_token:
+    description: 'SharkQA API token with the auto-tests:run and runs:read abilities'
+    required: true
+  project:
+    description: 'The project id from its SharkQA URL'
+    required: true
+  preview_url:
+    description: 'The address of this pull request''s preview deployment. Not needed when the pull request closes.'
+    required: false
+    default: ''
+  environment_id:
+    description: 'Environment holding the test account. Defaults to the project''s default environment.'
+    required: false
+    default: ''
+  base_environment_id:
+    description: 'Environment running the base branch. If set, new checks are also run there, to show whether they fail without the change.'
+    required: false
+    default: ''
+  wait:
+    description: 'Wait for the run to finish and report it. If false, start it and exit.'
+    required: false
+    default: 'true'
+  timeout_minutes:
+    description: 'How long to wait for the run'
+    required: false
+    default: '45'
+  poll_interval_seconds:
+    description: 'Seconds between status polls'
+    required: false
+    default: '20'
+  fail_on_bug:
+    description: 'Fail this job when a kept check finds a possible bug'
+    required: false
+    default: 'true'
+  comment:
+    description: 'Post the report as a comment on the pull request. Needs pull-requests: write.'
+    required: false
+    default: 'true'
+  comment_author:
+    description: 'The login that posts the report, so only its own comment is ever updated. Change it if github_token is not the default token.'
+    required: false
+    default: 'github-actions[bot]'
+  github_token:
+    description: 'Used to read the diff and linked issues, and to comment'
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  run_id:
+    description: 'The SharkQA generation run ID'
+    value: ${{ steps.run.outputs.run_id }}
+  status:
+    description: 'completed or failed, or pending if the job did not wait'
+    value: ${{ steps.run.outputs.status }}
+  bugs:
+    description: 'How many kept tests found a possible bug'
+    value: ${{ steps.run.outputs.bugs }}
+
+runs:
+  using: 'composite'
+  steps:
+    - id: run
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/run.sh"
+      env:
+        SHARKQA_API_URL: ${{ inputs.api_url }}
+        SHARKQA_API_TOKEN: ${{ inputs.api_token }}
+        SHARKQA_PROJECT: ${{ inputs.project }}
+        SHARKQA_PREVIEW_URL: ${{ inputs.preview_url }}
+        SHARKQA_ENVIRONMENT_ID: ${{ inputs.environment_id }}
+        SHARKQA_BASE_ENVIRONMENT_ID: ${{ inputs.base_environment_id }}
+        SHARKQA_WAIT: ${{ inputs.wait }}
+        SHARKQA_TIMEOUT_MINUTES: ${{ inputs.timeout_minutes }}
+        SHARKQA_POLL_INTERVAL_SECONDS: ${{ inputs.poll_interval_seconds }}
+        SHARKQA_FAIL_ON_BUG: ${{ inputs.fail_on_bug }}
+        SHARKQA_COMMENT: ${{ inputs.comment }}
+        SHARKQA_COMMENT_AUTHOR: ${{ inputs.comment_author }}
+        GH_TOKEN: ${{ inputs.github_token }}

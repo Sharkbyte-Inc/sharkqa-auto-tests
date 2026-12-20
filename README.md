@@ -49,3 +49,7 @@ Include `closed`. A check kept from a pull request proves a change that isn't on
 ## Tests
 
 `bash test.sh` runs the script against stand-ins for `curl` and `gh`. It needs `jq`.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
